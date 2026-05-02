@@ -4,7 +4,7 @@
   <img src="app/src/main/res/drawable/logo.png" width="300" alt="Lalilo Logo">
 </p>
 
-![Version](https://img.shields.io/badge/version-0.3-blue.svg)
+![Version](https://img.shields.io/badge/version-0.4-blue.svg)
 
 A streamlined Android application that provides a native container for the Lalilo online learning platform.
 
@@ -12,13 +12,14 @@ A streamlined Android application that provides a native container for the Lalil
 
 This project is a WebView-based Android application designed to provide a seamless experience for Lalilo users on Android devices.
 
-## Current Version: 0.3
+## Current Version: 0.4
 * Initial release of the Lalilo Android wrapper.
 * Implementation of the native Speech Synthesis bridge.
 * Custom adaptive launcher icon and splash screen.
 * Refactored and cleaned up codebase.
 * Full-screen (Edge-to-Edge) implementation.
 * Updated branding and visual assets.
+* **Battery Optimization:** Integrated lifecycle management to pause WebView processes when the app is in the background, significantly reducing battery drain.
 
 ## Key Features
 

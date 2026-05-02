@@ -52,6 +52,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import com.lalilo.app.ui.theme.LaliloTheme
@@ -167,10 +170,31 @@ fun LaliloWebView(url: String) {
         } 
     }
 
-    DisposableEffect(Unit) {
-        onDispose { 
+    var webView: WebView? by remember { mutableStateOf(null) }
+    var canGoBack by remember { mutableStateOf(false) }
+
+    // Battery Optimization: Hook into Activity Lifecycle to pause/resume WebView
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, webView) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> {
+                    webView?.onResume()
+                    webView?.resumeTimers()
+                }
+                Lifecycle.Event.ON_PAUSE -> {
+                    // Pause WebView JS, animations, and media to save battery
+                    webView?.onPause()
+                    webView?.pauseTimers()
+                    speechBridge.cancel() // Stop any ongoing TTS
+                }
+                else -> {}
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
             speechBridge.shutdown() 
-            // Flush cookies on dispose
             CookieManager.getInstance().flush()
         }
     }
@@ -181,9 +205,6 @@ fun LaliloWebView(url: String) {
             showTtsWarning = false
         }
     }
-
-    var webView: WebView? by remember { mutableStateOf(null) }
-    var canGoBack by remember { mutableStateOf(false) }
 
     val speechPolyfill = """
         (function() {
@@ -277,10 +298,8 @@ fun LaliloWebView(url: String) {
                     addJavascriptInterface(speechBridge, "AndroidSpeech")
 
                     settings.apply {
-                        // Use default mobile User Agent to allow the website to use mobile input logic
                         javaScriptEnabled = true
                         domStorageEnabled = true
-                        databaseEnabled = true
                         loadWithOverviewMode = true
                         useWideViewPort = true
                         mediaPlaybackRequiresUserGesture = false
